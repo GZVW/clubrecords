@@ -59,13 +59,22 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let data=[],bewerkId=null;
 
-function toonBeheer(aan){$("loginBox").style.display=aan?"none":"block";$("beheer").style.display=aan?"block":"none"}
+async function isAdmin(){const {data:ok,error}=await sb.rpc("is_admin");return !error&&ok===true}
+async function toonBeheer(aan){
+  if(aan&&!(await isAdmin())){
+    $("loginBox").style.display="block";$("beheer").style.display="none";
+    $("loginMsg").textContent="Dit account is geen beheerder. Log in met het beheerdersaccount.";
+    await sb.auth.signOut();return false;
+  }
+  $("loginBox").style.display=aan?"none":"block";$("beheer").style.display=aan?"block":"none";
+  return true;
+}
 
 $("loginKnop").onclick=async()=>{
   $("loginMsg").textContent="";
   const {error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("ww").value});
   if(error){$("loginMsg").textContent="Inloggen mislukt: "+error.message;return}
-  toonBeheer(true);laad();
+  if(await toonBeheer(true))laad();
 };
 $("uitlog").onclick=async()=>{await sb.auth.signOut();toonBeheer(false)};
 
@@ -131,7 +140,7 @@ $("opslaan").onclick=async()=>{
   setTimeout(()=>msg.textContent="",2500);
 };
 
-sb.auth.getSession().then(({data})=>{if(data.session){toonBeheer(true);laad()}});
+sb.auth.getSession().then(async({data})=>{if(data.session){if(await toonBeheer(true))laad()}});
 </script>
 </body>
 </html>

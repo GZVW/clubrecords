@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><h1 id="titel">Clubrecords</h1><a href="admin.html">Beheer</a></header>
+<header><h1 id="titel">Clubrecords</h1><a href="admin.html" id="beheerLink" style="display:none">Beheer</a></header>
 <main>
   <div id="loginBox" class="box" style="display:none">
     <strong>Inloggen om de records te bekijken</strong>
@@ -42,7 +42,13 @@ let data=[],geladen=false;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
+async function zetBeheerLink(ingelogd){
+  let admin=false;
+  if(ingelogd){const {data:ok,error}=await sb.rpc("is_admin");admin=!error&&ok===true}
+  $("beheerLink").style.display=admin?"inline":"none";
+}
 function toon(ingelogd){
+  zetBeheerLink(ingelogd);
   $("loginBox").style.display=ingelogd?"none":"block";
   $("inhoud").style.display=ingelogd?"block":"none";
 }
