@@ -13,13 +13,24 @@
 <body>
 <header><h1 id="titel">Clubrecords</h1><a href="admin.html">Beheer</a></header>
 <main>
-  <div class="filters">
-    <input id="zoek" type="search" placeholder="Zoek op naam of slag...">
-    <select id="fCat"><option value="">Alle categorieën</option></select>
-    <select id="fBaan"><option value="">Alle banen</option></select>
-    <select id="fSlag" style="grid-column:1/-1"><option value="">Alle slagen</option></select>
+  <div id="loginBox" class="box" style="display:none">
+    <strong>Inloggen om de records te bekijken</strong>
+    <label>E-mail</label><input id="email" type="email" autocomplete="username">
+    <label>Wachtwoord</label><input id="ww" type="password" autocomplete="current-password">
+    <div class="actions"><button id="loginKnop">Inloggen</button></div>
+    <div id="loginMsg" class="err"></div>
   </div>
-  <div id="lijst"><div class="msg">Laden...</div></div>
+
+  <div id="inhoud" style="display:none">
+    <div class="filters">
+      <input id="zoek" type="search" placeholder="Zoek op naam of slag...">
+      <select id="fCat"><option value="">Alle categorieën</option></select>
+      <select id="fBaan"><option value="">Alle banen</option></select>
+      <select id="fSlag" style="grid-column:1/-1"><option value="">Alle slagen</option></select>
+    </div>
+    <div id="lijst"><div class="msg">Laden...</div></div>
+    <div class="actions" style="margin-top:18px"><button id="uitlog" class="sec">Uitloggen</button></div>
+  </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -27,12 +38,17 @@
 const SLAGEN=["Vrije slag","Rugslag","Schoolslag","Vlinderslag","Wisselslag","Vrije slag estafette","Wisselslag estafette"];
 document.getElementById("titel").textContent=CONFIG.CLUBNAAM+" – records";
 const sb=supabase.createClient(CONFIG.SUPABASE_URL,CONFIG.SUPABASE_ANON_KEY);
-let data=[];
+let data=[],geladen=false;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
+function toon(ingelogd){
+  $("loginBox").style.display=ingelogd?"none":"block";
+  $("inhoud").style.display=ingelogd?"block":"none";
+}
 function fillSelect(sel,values){
   const cur=sel.value;
+  sel.length=1;
   [...new Set(values)].sort().forEach(v=>{const o=document.createElement("option");o.value=o.textContent=v;sel.appendChild(o)});
   sel.value=cur;
 }
@@ -62,15 +78,26 @@ function render(){
 
 async function laad(){
   const {data:d,error}=await sb.from("records").select("*");
-  if(error){$("lijst").innerHTML='<div class="msg">Kon records niet laden. Controleer config.js.</div>';console.error(error);return}
+  if(error){$("lijst").innerHTML='<div class="msg">Kon records niet laden: '+esc(error.message)+'</div>';return}
   data=d;
   fillSelect($("fCat"),d.map(r=>r.categorie));
   fillSelect($("fBaan"),d.map(r=>r.baan));
   fillSelect($("fSlag"),d.map(r=>r.slag));
   render();
 }
+
+$("loginKnop").onclick=async()=>{
+  $("loginMsg").textContent="";
+  const {error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("ww").value});
+  if(error){$("loginMsg").textContent="Inloggen mislukt: "+error.message;return}
+  $("ww").value="";toon(true);laad();
+};
+$("uitlog").onclick=async()=>{await sb.auth.signOut();data=[];$("lijst").innerHTML="";toon(false)};
 ["zoek","fCat","fBaan","fSlag"].forEach(id=>$(id).addEventListener("input",render));
-laad();
+
+sb.auth.getSession().then(({data:{session}})=>{
+  if(session){toon(true);laad()}else toon(false);
+});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 </script>
 </body>
