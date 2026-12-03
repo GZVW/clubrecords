@@ -24,9 +24,9 @@ button.del{background:#c0392b;color:#fff}
 .chips button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 @media (prefers-color-scheme:dark){.seg button.on,.chips button.on{background:var(--aqua);color:#06202b;border-color:var(--aqua)}}
-.sec{margin-top:18px}
-.sec h2{display:flex;align-items:center;gap:8px;font-size:1.1rem;margin:0 4px 8px}
-.sec h2 .baan{font-size:.75rem;font-weight:700;background:var(--aqua);color:#06202b;border-radius:99px;padding:2px 9px}
+.blok{margin-top:18px}
+.blok h2{display:flex;align-items:center;gap:8px;font-size:1.1rem;margin:0 4px 8px}
+.blok h2 .baan{font-size:.75rem;font-weight:700;background:var(--aqua);color:#06202b;border-radius:99px;padding:2px 9px}
 .list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .row{display:grid;grid-template-columns:3.4rem 1fr auto;align-items:center;gap:10px;padding:11px 14px;border-top:1px solid var(--line)}
 .row:first-child{border-top:0}
@@ -47,3 +47,5 @@ button.del{background:#c0392b;color:#fff}
 .rec .who{color:var(--muted);font-size:.85rem;margin-top:2px}
 .small{display:flex;gap:6px;margin-top:8px}
 .small button{padding:6px 12px;font-size:.85rem;width:auto}
+
+.reset{padding:8px 12px;font-size:.9rem}
