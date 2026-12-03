@@ -22,11 +22,15 @@
   </div>
 
   <div id="inhoud" style="display:none">
-    <div class="filters">
-      <input id="zoek" type="search" placeholder="Zoek op naam of slag...">
-      <select id="fCat"><option value="">Alle categorieën</option></select>
-      <select id="fBaan"><option value="">Alle banen</option></select>
-      <select id="fSlag" style="grid-column:1/-1"><option value="">Alle slagen</option></select>
+    <div class="bar">
+      <div class="seg" id="segBaan">
+        <button data-baan="" class="on">Alle banen</button><button data-baan="25m">25m</button><button data-baan="50m">50m</button>
+      </div>
+      <div class="chips" id="chipCat"></div>
+      <div class="two">
+        <input id="zoek" type="search" placeholder="Zoek op naam...">
+        <select id="fSlag"><option value="">Alle slagen</option></select>
+      </div>
     </div>
     <div id="lijst"><div class="msg">Laden...</div></div>
     <div class="actions" style="margin-top:18px"><button id="uitlog" class="sec">Uitloggen</button></div>
@@ -52,44 +56,35 @@ function toon(ingelogd){
   $("loginBox").style.display=ingelogd?"none":"block";
   $("inhoud").style.display=ingelogd?"block":"none";
 }
-function fillSelect(sel,values){
-  const cur=sel.value;
-  sel.length=1;
-  [...new Set(values)].sort().forEach(v=>{const o=document.createElement("option");o.value=o.textContent=v;sel.appendChild(o)});
-  sel.value=cur;
-}
+const F={cat:"",baan:""};
 function datum(d){if(!d)return "";const [y,m,da]=d.split("-");return `${da}-${m}-${y}`}
-
+function chips(){
+  const cats=[...new Set(data.map(r=>r.categorie))].sort();
+  $("chipCat").innerHTML=["",...cats].map(c=>`<button data-cat="${esc(c)}" class="${F.cat===c?"on":""}">${c?esc(c):"Alle categorieën"}</button>`).join("");
+}
 function render(){
-  const q=$("zoek").value.toLowerCase().trim();
-  const rows=data.filter(r=>
-    (!$("fCat").value||r.categorie===$("fCat").value)&&
-    (!$("fBaan").value||r.baan===$("fBaan").value)&&
-    (!$("fSlag").value||r.slag===$("fSlag").value)&&
-    (!q||(r.naam+" "+r.slag+" "+r.afstand).toLowerCase().includes(q))
-  ).sort((a,b)=>
-    a.categorie.localeCompare(b.categorie)||a.baan.localeCompare(b.baan)||
-    SLAGEN.indexOf(a.slag)-SLAGEN.indexOf(b.slag)||a.afstand-b.afstand);
-  if(!rows.length){$("lijst").innerHTML='<div class="msg">Geen records gevonden.</div>';return}
+  const q=$("zoek").value.toLowerCase().trim(), sl=$("fSlag").value;
+  const rows=data.filter(r=>(!F.cat||r.categorie===F.cat)&&(!F.baan||r.baan===F.baan)&&(!sl||r.slag===sl)&&(!q||r.naam.toLowerCase().includes(q)))
+    .sort((a,b)=>a.categorie.localeCompare(b.categorie)||a.baan.localeCompare(b.baan)||SLAGEN.indexOf(a.slag)-SLAGEN.indexOf(b.slag)||a.afstand-b.afstand);
+  if(!rows.length){$("lijst").innerHTML='<div class="msg">Geen records gevonden. Pas de filters aan.</div>';return}
   let html="",kop="";
   rows.forEach(r=>{
-    const k=`${r.categorie} – ${r.baan}`;
-    if(k!==kop){html+=`<h2>${esc(k)}</h2>`;kop=k}
-    html+=`<div class="rec"><div><div class="what">${esc(r.afstand)}m ${esc(r.slag)}</div>
-      <div class="who">${esc(r.naam)}${r.datum?" · "+datum(r.datum):""}${r.plaats?" · "+esc(r.plaats):""}</div></div>
-      <div class="time">${esc(r.tijd)}</div></div>`;
+    const k=r.categorie+"|"+r.baan;
+    if(k!==kop){html+=(kop?"</div></div>":"")+`<div class="sec"><h2>${esc(r.categorie)}<span class="baan">${esc(r.baan)}</span></h2><div class="list">`;kop=k}
+    html+=`<div class="row"><div class="dist">${esc(r.afstand)}<small>m</small></div>
+      <div><div class="slag">${esc(r.slag)}</div><div class="wie"><span>${esc(r.naam)}</span>${r.datum?`<span>${datum(r.datum)}</span>`:""}${r.plaats?`<span>${esc(r.plaats)}</span>`:""}</div></div>
+      <div class="tijd">${esc(r.tijd)}</div></div>`;
   });
-  $("lijst").innerHTML=html;
+  $("lijst").innerHTML=html+"</div></div>";
 }
 
 async function laad(){
   const {data:d,error}=await sb.from("records").select("*");
   if(error){$("lijst").innerHTML='<div class="msg">Kon records niet laden: '+esc(error.message)+'</div>';return}
   data=d;
-  fillSelect($("fCat"),d.map(r=>r.categorie));
-  fillSelect($("fBaan"),d.map(r=>r.baan));
-  fillSelect($("fSlag"),d.map(r=>r.slag));
-  render();
+  const sl=$("fSlag");sl.length=1;
+  [...new Set(d.map(r=>r.slag))].sort((a,b)=>SLAGEN.indexOf(a)-SLAGEN.indexOf(b)).forEach(v=>{const o=document.createElement("option");o.value=o.textContent=v;sl.appendChild(o)});
+  chips();render();
 }
 
 $("loginKnop").onclick=async()=>{
@@ -99,7 +94,10 @@ $("loginKnop").onclick=async()=>{
   $("ww").value="";toon(true);laad();
 };
 $("uitlog").onclick=async()=>{await sb.auth.signOut();data=[];$("lijst").innerHTML="";toon(false)};
-["zoek","fCat","fBaan","fSlag"].forEach(id=>$(id).addEventListener("input",render));
+["zoek","fSlag"].forEach(id=>$(id).addEventListener("input",render));
+$("segBaan").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;F.baan=b.dataset.baan;
+  document.querySelectorAll("#segBaan button").forEach(x=>x.classList.toggle("on",x===b));render()});
+$("chipCat").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;F.cat=b.dataset.cat;chips();render()});
 
 sb.auth.getSession().then(({data:{session}})=>{
   if(session){toon(true);laad()}else toon(false);
