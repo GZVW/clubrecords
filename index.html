@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Clubrecords</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#1f6fb2">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1 id="titel">Clubrecords</h1><a href="admin.html">Beheer</a></header>
+<main>
+  <div class="filters">
+    <input id="zoek" type="search" placeholder="Zoek op naam of slag...">
+    <select id="fCat"><option value="">Alle categorieën</option></select>
+    <select id="fBaan"><option value="">Alle banen</option></select>
+    <select id="fSlag" style="grid-column:1/-1"><option value="">Alle slagen</option></select>
+  </div>
+  <div id="lijst"><div class="msg">Laden...</div></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script>
+const SLAGEN=["Vrije slag","Rugslag","Schoolslag","Vlinderslag","Wisselslag","Vrije slag estafette","Wisselslag estafette"];
+document.getElementById("titel").textContent=CONFIG.CLUBNAAM+" – records";
+const sb=supabase.createClient(CONFIG.SUPABASE_URL,CONFIG.SUPABASE_ANON_KEY);
+let data=[];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function fillSelect(sel,values){
+  const cur=sel.value;
+  [...new Set(values)].sort().forEach(v=>{const o=document.createElement("option");o.value=o.textContent=v;sel.appendChild(o)});
+  sel.value=cur;
+}
+function datum(d){if(!d)return "";const [y,m,da]=d.split("-");return `${da}-${m}-${y}`}
+
+function render(){
+  const q=$("zoek").value.toLowerCase().trim();
+  const rows=data.filter(r=>
+    (!$("fCat").value||r.categorie===$("fCat").value)&&
+    (!$("fBaan").value||r.baan===$("fBaan").value)&&
+    (!$("fSlag").value||r.slag===$("fSlag").value)&&
+    (!q||(r.naam+" "+r.slag+" "+r.afstand).toLowerCase().includes(q))
+  ).sort((a,b)=>
+    a.categorie.localeCompare(b.categorie)||a.baan.localeCompare(b.baan)||
+    SLAGEN.indexOf(a.slag)-SLAGEN.indexOf(b.slag)||a.afstand-b.afstand);
+  if(!rows.length){$("lijst").innerHTML='<div class="msg">Geen records gevonden.</div>';return}
+  let html="",kop="";
+  rows.forEach(r=>{
+    const k=`${r.categorie} – ${r.baan}`;
+    if(k!==kop){html+=`<h2>${esc(k)}</h2>`;kop=k}
+    html+=`<div class="rec"><div><div class="what">${esc(r.afstand)}m ${esc(r.slag)}</div>
+      <div class="who">${esc(r.naam)}${r.datum?" · "+datum(r.datum):""}${r.plaats?" · "+esc(r.plaats):""}</div></div>
+      <div class="time">${esc(r.tijd)}</div></div>`;
+  });
+  $("lijst").innerHTML=html;
+}
+
+async function laad(){
+  const {data:d,error}=await sb.from("records").select("*");
+  if(error){$("lijst").innerHTML='<div class="msg">Kon records niet laden. Controleer config.js.</div>';console.error(error);return}
+  data=d;
+  fillSelect($("fCat"),d.map(r=>r.categorie));
+  fillSelect($("fBaan"),d.map(r=>r.baan));
+  fillSelect($("fSlag"),d.map(r=>r.slag));
+  render();
+}
+["zoek","fCat","fBaan","fSlag"].forEach(id=>$(id).addEventListener("input",render));
+laad();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>

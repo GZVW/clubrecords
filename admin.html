@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Beheer clubrecords</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1>Beheer</h1><a href="index.html">← Terug naar records</a></header>
+<main>
+  <div id="loginBox" class="box">
+    <label>E-mail</label><input id="email" type="email" autocomplete="username">
+    <label>Wachtwoord</label><input id="ww" type="password" autocomplete="current-password">
+    <div class="actions"><button id="loginKnop">Inloggen</button></div>
+    <div id="loginMsg" class="err"></div>
+  </div>
+
+  <div id="beheer" style="display:none">
+    <div class="box">
+      <strong id="formTitel">Nieuw record</strong>
+      <label>Categorie</label>
+      <input id="categorie" list="catLijst" placeholder="bijv. Heren Senioren">
+      <datalist id="catLijst"></datalist>
+      <div class="row2">
+        <div><label>Baan</label><select id="baan"><option>25m</option><option>50m</option></select></div>
+        <div><label>Afstand (m)</label><input id="afstand" type="number" inputmode="numeric" placeholder="100"></div>
+      </div>
+      <label>Slag</label>
+      <select id="slag">
+        <option>Vrije slag</option><option>Rugslag</option><option>Schoolslag</option>
+        <option>Vlinderslag</option><option>Wisselslag</option>
+        <option>Vrije slag estafette</option><option>Wisselslag estafette</option>
+      </select>
+      <label>Naam</label><input id="naam">
+      <div class="row2">
+        <div><label>Tijd (m:ss.hh)</label><input id="tijd" placeholder="1:02.35"></div>
+        <div><label>Datum</label><input id="datum" type="date"></div>
+      </div>
+      <label>Plaats</label><input id="plaats">
+      <div class="actions">
+        <button id="opslaan">Opslaan</button>
+        <button id="annuleer" class="sec" style="display:none">Annuleren</button>
+      </div>
+      <div id="formMsg"></div>
+    </div>
+
+    <div class="actions" style="margin:0 0 10px"><button id="uitlog" class="sec">Uitloggen</button></div>
+    <input id="zoek" type="search" placeholder="Zoek in records..." style="margin-bottom:10px">
+    <div id="lijst"></div>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script>
+const SLAGEN=["Vrije slag","Rugslag","Schoolslag","Vlinderslag","Wisselslag","Vrije slag estafette","Wisselslag estafette"];
+const sb=supabase.createClient(CONFIG.SUPABASE_URL,CONFIG.SUPABASE_ANON_KEY);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let data=[],bewerkId=null;
+
+function toonBeheer(aan){$("loginBox").style.display=aan?"none":"block";$("beheer").style.display=aan?"block":"none"}
+
+$("loginKnop").onclick=async()=>{
+  $("loginMsg").textContent="";
+  const {error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("ww").value});
+  if(error){$("loginMsg").textContent="Inloggen mislukt: "+error.message;return}
+  toonBeheer(true);laad();
+};
+$("uitlog").onclick=async()=>{await sb.auth.signOut();toonBeheer(false)};
+
+async function laad(){
+  const {data:d,error}=await sb.from("records").select("*");
+  if(error){$("lijst").innerHTML='<div class="msg">Fout bij laden: '+esc(error.message)+'</div>';return}
+  data=d;
+  $("catLijst").innerHTML=[...new Set(d.map(r=>r.categorie))].map(c=>`<option value="${esc(c)}">`).join("");
+  render();
+}
+
+function render(){
+  const q=$("zoek").value.toLowerCase().trim();
+  const rows=data.filter(r=>!q||(r.categorie+" "+r.naam+" "+r.slag+" "+r.afstand+" "+r.baan).toLowerCase().includes(q))
+    .sort((a,b)=>a.categorie.localeCompare(b.categorie)||a.baan.localeCompare(b.baan)||SLAGEN.indexOf(a.slag)-SLAGEN.indexOf(b.slag)||a.afstand-b.afstand);
+  $("lijst").innerHTML=rows.map(r=>`<div class="rec"><div style="flex:1">
+    <div class="what">${esc(r.categorie)} · ${esc(r.baan)} · ${esc(r.afstand)}m ${esc(r.slag)}</div>
+    <div class="who">${esc(r.naam)} · ${esc(r.tijd)}${r.datum?" · "+esc(r.datum):""}${r.plaats?" · "+esc(r.plaats):""}</div>
+    <div class="small"><button class="sec" data-edit="${r.id}">Bewerken</button><button class="del" data-del="${r.id}">Verwijderen</button></div>
+    </div></div>`).join("")||'<div class="msg">Geen records.</div>';
+}
+$("zoek").addEventListener("input",render);
+
+$("lijst").addEventListener("click",async e=>{
+  const ed=e.target.dataset.edit,dl=e.target.dataset.del;
+  if(ed){
+    const r=data.find(x=>String(x.id)===ed);
+    bewerkId=r.id;
+    $("categorie").value=r.categorie;$("baan").value=r.baan;$("afstand").value=r.afstand;
+    $("slag").value=r.slag;$("naam").value=r.naam;$("tijd").value=r.tijd;
+    $("datum").value=r.datum||"";$("plaats").value=r.plaats||"";
+    $("formTitel").textContent="Record bewerken";$("annuleer").style.display="block";
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+  if(dl){
+    if(!confirm("Dit record definitief verwijderen?"))return;
+    const {error}=await sb.from("records").delete().eq("id",dl);
+    if(error)alert("Verwijderen mislukt: "+error.message);else laad();
+  }
+});
+
+function resetForm(){
+  bewerkId=null;
+  ["categorie","afstand","naam","tijd","datum","plaats"].forEach(i=>$(i).value="");
+  $("formTitel").textContent="Nieuw record";$("annuleer").style.display="none";
+}
+$("annuleer").onclick=resetForm;
+
+$("opslaan").onclick=async()=>{
+  const rec={
+    categorie:$("categorie").value.trim(),baan:$("baan").value,slag:$("slag").value,
+    afstand:parseInt($("afstand").value,10),naam:$("naam").value.trim(),
+    tijd:$("tijd").value.trim(),datum:$("datum").value||null,plaats:$("plaats").value.trim()||null
+  };
+  const msg=$("formMsg");msg.className="err";
+  if(!rec.categorie||!rec.naam||!rec.afstand){msg.textContent="Vul categorie, afstand en naam in.";return}
+  if(!/^\d{1,2}:\d{2}\.\d{2}$/.test(rec.tijd)){msg.textContent="Tijd moet er zo uitzien: 1:02.35";return}
+  const q=bewerkId?sb.from("records").update(rec).eq("id",bewerkId):sb.from("records").insert(rec);
+  const {error}=await q;
+  if(error){msg.textContent="Opslaan mislukt: "+error.message;return}
+  msg.className="ok";msg.textContent="Opgeslagen!";
+  resetForm();laad();
+  setTimeout(()=>msg.textContent="",2500);
+};
+
+sb.auth.getSession().then(({data})=>{if(data.session){toonBeheer(true);laad()}});
+</script>
+</body>
+</html>
