@@ -59,3 +59,34 @@ header::after{height:42px;background-color:transparent;background-image:url("dat
 @media (prefers-color-scheme:dark){header::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 60' preserveAspectRatio='none'%3E%3Cpath d='M0 34 Q150 6 300 34 T600 34 T900 34 T1200 34 V60 H0Z' fill='%230b141c' fill-opacity='1'/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 60' preserveAspectRatio='none'%3E%3Cpath d='M0 24 Q150 52 300 24 T600 24 T900 24 T1200 24 V60 H0Z' fill='%233cc3df' fill-opacity='.28'/%3E%3C/svg%3E")}}
 .logo{display:block;margin:0 auto 12px;height:76px;width:auto;max-width:70%;object-fit:contain;background:#fff;padding:6px 10px;border-radius:16px;box-shadow:0 4px 16px rgba(0,0,0,.25)}
 .bar{margin-top:0}
+
+/* hoofdmenu */
+header a{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.35);font-weight:600;padding:6px 16px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transition:background .2s,border-color .2s,transform .2s}
+header a:hover{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.6);transform:translateY(-1px)}
+.bar{position:relative;z-index:1;margin:-38px 0 8px;gap:14px;padding:14px;border-radius:20px;border:1px solid var(--line);
+  background:color-mix(in srgb,var(--card) 90%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  box-shadow:0 1px 2px rgba(12,47,85,.06),0 14px 34px -14px rgba(12,47,85,.4)}
+.menu-row{display:grid;gap:14px}
+@media (min-width:620px){.menu-row{grid-template-columns:3fr 2fr}}
+.field{min-width:0}
+.lbl{display:block;font-size:.68rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0 4px 6px}
+.seg{background:rgba(12,47,85,.06);border:0;border-radius:12px;box-shadow:inset 0 1px 2px rgba(12,47,85,.08)}
+.seg button{border-radius:9px;padding:9px 6px;font-size:.9rem;line-height:1.2;transition:background .2s,color .2s,box-shadow .2s}
+.seg button:hover:not(.on){color:var(--text);background:rgba(16,163,196,.12)}
+.chips{margin:0 -14px;padding:2px 14px 4px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 28px),transparent)}
+.chips button{font-size:.88rem;transition:background .2s,color .2s,border-color .2s,box-shadow .2s}
+.chips button:hover:not(.on){color:var(--text);border-color:var(--aqua)}
+.seg button.on,.chips button.on{background:linear-gradient(135deg,#0c2f55,#0f6aa0);color:#fff;border-color:transparent;box-shadow:0 4px 12px -4px rgba(12,47,85,.65)}
+.two input,.two select{background-color:rgba(12,47,85,.04);border-radius:12px;transition:border-color .2s,box-shadow .2s,background-color .2s}
+.two input:focus,.two select:focus{border-color:var(--aqua);background-color:var(--card);box-shadow:0 0 0 3px rgba(16,163,196,.18);outline:none}
+.two input{padding-left:38px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237f93a3' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:12px 50%;background-size:17px}
+.two select{-webkit-appearance:none;appearance:none;padding-right:36px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237f93a3' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:16px}
+.bar .reset{justify-self:center;width:auto;background:transparent;border:0;color:var(--aqua);font-weight:700;padding:4px 12px;border-radius:99px}
+.bar .reset:hover{background:rgba(16,163,196,.12)}
+@media (prefers-color-scheme:dark){
+  .bar{box-shadow:0 14px 34px -14px rgba(0,0,0,.7)}
+  .seg{background:rgba(255,255,255,.05);box-shadow:inset 0 1px 2px rgba(0,0,0,.3)}
+  .seg button.on,.chips button.on{background:linear-gradient(135deg,#3cc3df,#10a3c4);color:#06202b;box-shadow:0 4px 14px -4px rgba(60,195,223,.55)}
+  .two input,.two select{background-color:rgba(255,255,255,.04)}
+}
+@media (prefers-reduced-motion:reduce){header a,.seg button,.chips button{transition:none}header a:hover{transform:none}}

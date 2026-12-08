@@ -22,20 +22,31 @@
   </div>
 
   <div id="inhoud" style="display:none">
-    <div class="bar">
-      <div class="seg" id="segSex">
-        <button data-sex="" class="on">Iedereen</button><button data-sex="v">Meisjes / Dames</button><button data-sex="m">Jongens / Heren</button>
+    <nav class="bar" aria-label="Filters">
+      <div class="menu-row">
+        <div class="field">
+          <span class="lbl">Geslacht</span>
+          <div class="seg" id="segSex">
+            <button data-sex="" class="on">Iedereen</button><button data-sex="v">Meisjes / Dames</button><button data-sex="m">Jongens / Heren</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="lbl">Baan</span>
+          <div class="seg" id="segBaan">
+            <button data-baan="" class="on">Alle</button><button data-baan="25m">25m</button><button data-baan="50m">50m</button>
+          </div>
+        </div>
       </div>
-      <div class="seg" id="segBaan">
-        <button data-baan="" class="on">Alle banen</button><button data-baan="25m">25m</button><button data-baan="50m">50m</button>
+      <div class="field">
+        <span class="lbl">Categorie</span>
+        <div class="chips" id="chipCat"></div>
       </div>
-      <div class="chips" id="chipCat"></div>
       <div class="two">
-        <input id="zoek" type="search" placeholder="Zoek op naam...">
-        <select id="fSlag"><option value="">Alle slagen</option></select>
+        <input id="zoek" type="search" placeholder="Zoek op naam..." aria-label="Zoek op naam">
+        <select id="fSlag" aria-label="Slag"><option value="">Alle slagen</option></select>
       </div>
-      <button id="reset" class="sec reset" style="display:none">Filters wissen</button>
-    </div>
+      <button id="reset" class="sec reset" style="display:none">✕ Filters wissen</button>
+    </nav>
     <div id="lijst"><div class="msg">Laden...</div></div>
     <div class="actions" style="margin-top:18px"><button id="uitlog" class="sec">Uitloggen</button></div>
   </div>
@@ -53,7 +64,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 async function zetBeheerLink(ingelogd){
   let admin=false;
   if(ingelogd){const {data:ok,error}=await sb.rpc("is_admin");admin=!error&&ok===true}
-  $("beheerLink").style.display=admin?"inline":"none";
+  $("beheerLink").style.display=admin?"inline-block":"none";
 }
 function toon(ingelogd){
   zetBeheerLink(ingelogd);
