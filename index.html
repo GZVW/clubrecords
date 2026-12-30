@@ -48,7 +48,6 @@
       <button id="reset" class="sec reset" style="display:none">✕ Filters wissen</button>
     </nav>
     <div id="lijst"><div class="msg">Laden...</div></div>
-    <div class="actions" style="margin-top:18px"><button id="uitlog" class="sec">Uitloggen</button></div>
   </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -113,7 +112,6 @@ $("loginKnop").onclick=async()=>{
   if(error){$("loginMsg").textContent="Inloggen mislukt: "+error.message;return}
   $("ww").value="";toon(true);laad();
 };
-$("uitlog").onclick=async()=>{await sb.auth.signOut();data=[];$("lijst").innerHTML="";toon(false)};
 ["zoek","fSlag"].forEach(id=>$(id).addEventListener("input",render));
 $("segBaan").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;F.baan=b.dataset.baan;
   document.querySelectorAll("#segBaan button").forEach(x=>x.classList.toggle("on",x===b));render()});

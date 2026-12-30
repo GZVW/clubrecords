@@ -45,7 +45,6 @@
       <div id="formMsg"></div>
     </div>
 
-    <div class="actions" style="margin:0 0 10px"><button id="uitlog" class="sec">Uitloggen</button></div>
     <input id="zoek" type="search" placeholder="Zoek in records..." style="margin-bottom:10px">
     <div id="lijst"></div>
   </div>
@@ -76,7 +75,6 @@ $("loginKnop").onclick=async()=>{
   if(error){$("loginMsg").textContent="Inloggen mislukt: "+error.message;return}
   if(await toonBeheer(true))laad();
 };
-$("uitlog").onclick=async()=>{await sb.auth.signOut();toonBeheer(false)};
 
 async function laad(){
   const {data:d,error}=await sb.from("records").select("*");
