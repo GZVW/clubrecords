@@ -5,49 +5,55 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://rabtxqdboiwcjlzenorx.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Wedstrijdkosten GZVW</title>
+<title>Clubrecords</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#0c2f55">
+<meta name="theme-color" content="#1f6fb2">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><h1>Wedstrijdkosten</h1><a href="admin.html" id="beheerLink" hidden>Beheer</a></header>
+<header><h1 id="titel">Clubrecords</h1><a href="admin.html" id="beheerLink" style="display:none">Beheer</a></header>
 <main>
-  <form id="loginBox" class="box kaart" hidden>
-    <div class="seg" id="segLogin">
-      <button type="button" data-m="in" class="on">Inloggen</button><button type="button" data-m="nieuw">Account aanmaken</button>
-    </div>
-    <p id="uitleg" class="uitleg" hidden>Gebruik het mailadres dat de beheerder aan jou heeft gekoppeld. Heb je al een account voor de clubrecords? Log dan daarmee in.</p>
-    <label for="email">Mailadres</label><input id="email" type="email" autocomplete="username" required>
-    <div id="wwVeld"><label for="ww">Wachtwoord</label><input id="ww" type="password" autocomplete="current-password" required></div>
+  <div id="loginBox" class="box" style="display:none">
+    <strong>Inloggen om de records te bekijken</strong>
+    <label>E-mail</label><input id="email" type="email" autocomplete="username">
+    <label>Wachtwoord</label><input id="ww" type="password" autocomplete="current-password">
     <div class="actions"><button id="loginKnop">Inloggen</button></div>
-    <div id="loginMsg" class="err" role="status"></div>
-    <button type="button" id="vergeten" class="link">Wachtwoord vergeten?</button>
-  </form>
+    <div id="loginMsg" class="err"></div>
+  </div>
 
-  <form id="wwBox" class="box kaart" hidden>
-    <strong>Kies een nieuw wachtwoord</strong>
-    <label for="ww2">Nieuw wachtwoord (minstens 8 tekens)</label><input id="ww2" type="password" autocomplete="new-password" minlength="8" required>
-    <div class="actions"><button>Wachtwoord opslaan</button></div>
-    <div id="wwMsg" class="err" role="status"></div>
-  </form>
-
-  <div id="inhoud" hidden>
-    <section class="totaal kaart">
-      <div class="chips" id="personen" hidden></div>
-      <div id="wie" class="wie1"></div>
-      <div id="jaarTotaal" class="groot"></div>
-      <div id="jaarTekst" class="sub"></div>
-      <div class="chips" id="jaren" hidden></div>
-    </section>
-    <div id="lijst"></div>
+  <div id="inhoud" style="display:none">
+    <nav class="bar" aria-label="Filters">
+      <div class="menu-row">
+        <div class="field">
+          <span class="lbl">Geslacht</span>
+          <div class="seg" id="segSex">
+            <button data-sex="" class="on">Iedereen</button><button data-sex="v">Meisjes / Dames</button><button data-sex="m">Jongens / Heren</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="lbl">Baan</span>
+          <div class="seg" id="segBaan">
+            <button data-baan="" class="on">Alle</button><button data-baan="25m">25m</button><button data-baan="50m">50m</button>
+          </div>
+        </div>
+      </div>
+      <div class="field">
+        <span class="lbl">Categorie</span>
+        <div class="chips" id="chipCat"></div>
+      </div>
+      <div class="two">
+        <input id="zoek" type="search" placeholder="Zoek op naam..." aria-label="Zoek op naam">
+        <select id="fSlag" aria-label="Slag"><option value="">Alle slagen</option></select>
+      </div>
+      <button id="reset" class="sec reset" style="display:none">✕ Filters wissen</button>
+    </nav>
+    <div id="lijst"><div class="msg">Laden...</div></div>
   </div>
 </main>
-<script src="supabase.js"></script>
+<script src="/supabase.js"></script>
 <script src="config.js"></script>
-<script src="app.js"></script>
 <script src="pagina.js?v=1"></script>
 <script src="/menu.js?v=10"></script>
 </body>
