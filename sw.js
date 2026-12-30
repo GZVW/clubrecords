@@ -1,5 +1,5 @@
-const CACHE="clubrecords-v4";
-const FILES=["./","index.html","style.css","config.js","manifest.json"];
+const CACHE="clubrecords-v5";
+const FILES=["./","index.html","pagina.js","style.css","config.js","manifest.json"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:"no-cache"})))));self.skipWaiting()});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith("clubrecords-")&&n!==CACHE).map(n=>caches.delete(n)))))});
 self.addEventListener("fetch",e=>{
