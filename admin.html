@@ -89,8 +89,8 @@ $("loginKnop").onclick=async()=>{
 const plat=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 const estafette=()=>$("slag").value.includes("estafette");
 async function laadLeden(){
-  const {data:d,error}=await sb.from("wk_personen").select("naam").order("naam");
-  leden=error?[]:[...new Set(d.map(p=>p.naam.trim()))].sort((a,b)=>a.localeCompare(b,"nl"));
+  const {data:d,error}=await sb.from("wk_personen").select("*").order("naam");
+  leden=error?[]:[...new Set(d.filter(p=>!p.verborgen).map(p=>p.naam.trim()))].sort((a,b)=>a.localeCompare(b,"nl"));
 }
 function toonLeden(){
   // Bij een estafette zoekt hij op de naam na de laatste komma
