@@ -2,7 +2,7 @@ const SLAGEN=["Vrije slag","Rugslag","Schoolslag","Vlinderslag","Wisselslag","Vr
 const sb=supabase.createClient(CONFIG.SUPABASE_URL,CONFIG.SUPABASE_ANON_KEY);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let data=[],leden=[],bewerkId=null;
+let data=[],leden=[],bewerkId=null,alleenDubbel=false;
 
 async function isAdmin(){const {data:ok,error}=await sb.rpc("is_admin");return !error&&ok===true}
 async function toonBeheer(aan){
@@ -60,17 +60,32 @@ async function laad(){
   render();
 }
 
+// Zelfde record: zelfde categorie, baan, slag en afstand. Hoofdletters en extra spaties tellen niet mee.
+const gelijk=s=>plat(String(s)).replace(/\s+/g," ").trim();
+const sleutel=r=>[gelijk(r.categorie),r.baan,r.slag,+r.afstand].join("|");
+const honderdsten=t=>{const m=/^(\d+):(\d{2})\.(\d{2})$/.exec(String(t).trim());return m?m[1]*6000+m[2]*100+ +m[3]:NaN};
+// Twee zwemmers met precies dezelfde tijd delen het record; dat is geen dubbele
+function zoekDubbel(){
+  const g=new Map();data.forEach(r=>{const k=sleutel(r);g.has(k)?g.get(k).push(r):g.set(k,[r])});
+  const uit=new Set();
+  g.forEach(l=>{if(l.length>1&&(new Set(l.map(r=>r.tijd)).size>1||new Set(l.map(r=>gelijk(r.naam))).size<l.length))l.forEach(r=>uit.add(r.id))});
+  return uit;
+}
 function render(){
+  const dub=zoekDubbel();if(!dub.size)alleenDubbel=false;
+  $("dubbel").hidden=!dub.size;
+  $("dubbel").innerHTML=dub.size?`Van sommige records staan er meer in de lijst (${dub.size} regels). Bekijk ze en verwijder de oude.<button type="button" class="sec">${alleenDubbel?"Toon alle records":"Toon alleen de dubbele"}</button>`:"";
   const q=$("zoek").value.toLowerCase().trim();
-  const rows=data.filter(r=>!q||(r.categorie+" "+r.naam+" "+r.slag+" "+r.afstand+" "+r.baan).toLowerCase().includes(q))
+  const rows=data.filter(r=>!alleenDubbel||dub.has(r.id)).filter(r=>!q||(r.categorie+" "+r.naam+" "+r.slag+" "+r.afstand+" "+r.baan).toLowerCase().includes(q))
     .sort((a,b)=>a.categorie.localeCompare(b.categorie)||a.baan.localeCompare(b.baan)||SLAGEN.indexOf(a.slag)-SLAGEN.indexOf(b.slag)||a.afstand-b.afstand);
   $("lijst").innerHTML=rows.map(r=>`<div class="rec"><div style="flex:1">
     <div class="what">${esc(r.categorie)} · ${esc(r.baan)} · ${esc(r.afstand)}m ${esc(r.slag)}</div>
-    <div class="who">${esc(r.naam)} · ${esc(r.tijd)}${r.datum?" · "+esc(r.datum):""}${r.plaats?" · "+esc(r.plaats):""}</div>
+    <div class="who">${esc(r.naam)} · ${esc(r.tijd)}${r.datum?" · "+esc(r.datum):""}${r.plaats?" · "+esc(r.plaats):""}</div>${dub.has(r.id)?'<span class="dub">Dubbel</span>':""}
     <div class="small"><button class="sec" data-edit="${r.id}">Bewerken</button><button class="del" data-del="${r.id}">Verwijderen</button></div>
     </div></div>`).join("")||'<div class="msg">Geen records.</div>';
 }
 $("zoek").addEventListener("input",render);
+$("dubbel").addEventListener("click",e=>{if(e.target.tagName==="BUTTON"){alleenDubbel=!alleenDubbel;render()}});
 
 $("lijst").addEventListener("click",async e=>{
   const ed=e.target.dataset.edit,dl=e.target.dataset.del;
@@ -97,6 +112,23 @@ function resetForm(){
 }
 $("annuleer").onclick=resetForm;
 
+// Vraagt wat er moet gebeuren als het record al bestaat: "vervang", "apart" of null
+function vraagVervangen(rec,oud){
+  const d=$("vraag"),n=honderdsten(rec.tijd),snelst=Math.min(...oud.map(r=>honderdsten(r.tijd)).filter(x=>!Number.isNaN(x))),gedeeld=n===snelst&&!oud.some(r=>gelijk(r.naam)===gelijk(rec.naam));
+  const kaart=(r,kop,k="")=>`<div class="verg ${k}"><div><small>${kop}</small>${esc(r.naam)}<small>${[r.datum&&r.datum.split("-").reverse().join("-"),r.plaats].filter(Boolean).map(esc).join(", ")}</small></div><b>${esc(r.tijd)}</b></div>`;
+  d.innerHTML=`<h2 id="vraagTitel">Dit clubrecord bestaat al</h2><p class="wat">${esc(rec.categorie)}, ${esc(rec.baan)}, ${esc(rec.afstand)}m ${esc(rec.slag.toLowerCase())}</p>
+    ${oud.map(r=>kaart(r,"Staat er nu")).join("")}${kaart(rec,"Nieuw","nw")}
+    ${n>snelst?'<p class="let"><b>Let op:</b> de nieuwe tijd is langzamer dan het record dat er nu staat.</p>':""}
+    ${oud.length>1?`<p class="let">Bij vervangen verdwijnen alle ${oud.length} oude regels.</p>`:""}
+    <div class="knop"><button type="button" data-k="vervang">Vervangen</button>${gedeeld?'<button type="button" class="sec" data-k="apart">Allebei bewaren (gedeeld record)</button>':""}<button type="button" class="sec" data-k="">Annuleren</button></div>`;
+  return new Promise(klaar=>{
+    d.onclick=e=>{const k=e.target.dataset.k;if(k!==undefined)d.close(k)};
+    d.oncancel=()=>{d.returnValue=""};
+    d.onclose=()=>klaar(d.returnValue||null);
+    d.returnValue="";d.showModal();
+  });
+}
+
 $("opslaan").onclick=async()=>{
   const rec={
     categorie:$("categorie").value.trim(),baan:$("baan").value,slag:$("slag").value,
@@ -106,9 +138,24 @@ $("opslaan").onclick=async()=>{
   const msg=$("formMsg");msg.className="err";
   if(!rec.categorie||!rec.naam||!rec.afstand){msg.textContent="Vul categorie, afstand en naam in.";return}
   if(!/^\d{1,2}:\d{2}\.\d{2}$/.test(rec.tijd)){msg.textContent="Tijd moet er zo uitzien: 1:02.35";return}
-  const q=bewerkId?sb.from("records").update(rec).eq("id",bewerkId):sb.from("records").insert(rec);
-  const {error}=await q;
-  if(error){msg.textContent="Opslaan mislukt: "+error.message;return}
+  msg.textContent="";$("opslaan").disabled=true;
+  try{
+    // Schrijf de categorie zoals die al in de lijst staat
+    const bekend=data.find(r=>r.id!==bewerkId&&gelijk(r.categorie)===gelijk(rec.categorie));if(bekend)rec.categorie=bekend.categorie;
+    // Vers uit de database, want een andere beheerder kan net iets hebben toegevoegd
+    const {data:zelfde,error:f}=await sb.from("records").select("*").eq("baan",rec.baan).eq("slag",rec.slag).eq("afstand",rec.afstand);
+    if(f){msg.textContent="Opslaan mislukt: "+f.message;return}
+    const oud=zelfde.filter(r=>r.id!==bewerkId&&sleutel(r)===sleutel(rec));
+    let id=bewerkId,weg=[];
+    if(oud.length){
+      const keuze=await vraagVervangen(rec,oud);
+      if(!keuze){msg.textContent="Niet opgeslagen. Het bestaande record is niet veranderd.";return}
+      if(keuze==="vervang"){id=id||oud[0].id;weg=oud.map(r=>r.id).filter(x=>x!==id)}
+    }
+    const {data:r,error}=await (id?sb.from("records").update(rec).eq("id",id):sb.from("records").insert(rec)).select("id");
+    if(error||!r.length){msg.textContent="Opslaan mislukt: "+(error?error.message:"het record bestaat niet meer. Laad de pagina opnieuw.");return}
+    if(weg.length){const {error:e2}=await sb.from("records").delete().in("id",weg);if(e2){msg.textContent="Het nieuwe record is opgeslagen, maar het oude kon niet worden verwijderd: "+e2.message;laad();return}}
+  }finally{$("opslaan").disabled=false}
   msg.className="ok";msg.textContent="Opgeslagen!";
   resetForm();laad();
   setTimeout(()=>msg.textContent="",2500);

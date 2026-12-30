@@ -14,6 +14,17 @@
 #ledenLijst button:first-child{border-top:0}
 #ledenLijst button:hover,#ledenLijst button:focus-visible{background:rgba(16,163,196,.14);outline-offset:-3px}
 #naamHulp{color:var(--muted);font-size:.85rem;margin:5px 2px 0}
+#vraag{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--text);padding:20px;width:min(440px,calc(100vw - 32px));box-shadow:0 20px 60px rgba(0,0,0,.35)}
+#vraag::backdrop{background:rgba(5,15,28,.6)}
+#vraag h2{margin:0 0 4px;font-size:1.15rem}
+#vraag .wat{color:var(--muted);font-size:.92rem;margin:0 0 12px}
+.verg{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:8px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.verg small{display:block;color:var(--muted);font-size:.8rem}.verg b{font-size:1.2rem;font-variant-numeric:tabular-nums;white-space:nowrap}.verg>div{min-width:0;overflow-wrap:anywhere}
+.verg.nw{border-color:var(--aqua);border-width:2px}
+.let{background:#fff3d6;color:#5b3d00;border:1px solid #e9a800;border-radius:12px;padding:10px 14px;margin:12px 0 0;font-size:.9rem}
+#vraag .knop{display:grid;gap:8px;margin-top:16px}
+#dubbel{margin:0 0 10px}#dubbel button{margin-top:8px}#dubbel[hidden]{display:none}
+.dub{display:inline-block;background:#e9a800;color:#241a00;border-radius:99px;font-size:.72rem;font-weight:700;padding:2px 9px;margin-top:4px}
 </style>
 </head>
 <body>
@@ -57,12 +68,14 @@
     </div>
 
     <input id="zoek" type="search" placeholder="Zoek in records..." style="margin-bottom:10px">
+    <div id="dubbel" class="let" hidden></div>
     <div id="lijst"></div>
   </div>
 </main>
+<dialog id="vraag" aria-labelledby="vraagTitel"></dialog>
 <script src="/supabase.js"></script>
 <script src="config.js"></script>
-<script src="beheer.js?v=1"></script>
+<script src="beheer.js?v=2"></script>
 <script src="/menu.js?v=10"></script>
 </body>
 </html>
