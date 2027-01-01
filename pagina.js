@@ -22,14 +22,14 @@ function sexOf(c){c=c.toLowerCase();
   return "";}
 function datum(d){if(!d)return "";const [y,m,da]=d.split("-");return `${da}-${m}-${y}`}
 function chips(){
-  const cats=[...new Set(data.map(r=>r.categorie))].filter(c=>!F.sex||sexOf(c)===F.sex).sort();
+  const cats=[...new Set(data.map(r=>r.categorie))].filter(c=>!F.sex||sexOf(c)===F.sex).sort((a,b)=>a.localeCompare(b,"nl",{numeric:true}));
   $("chipCat").innerHTML=["",...cats].map(c=>`<button data-cat="${esc(c)}" class="${F.cat===c?"on":""}">${c?esc(c):"Alle categorieën"}</button>`).join("");
 }
 function render(){
   const q=$("zoek").value.toLowerCase().trim(), sl=$("fSlag").value;
   $("reset").style.display=(F.cat||F.baan||F.sex||sl||q)?"block":"none";
   const rows=data.filter(r=>(!F.sex||sexOf(r.categorie)===F.sex)&&(!F.cat||r.categorie===F.cat)&&(!F.baan||r.baan===F.baan)&&(!sl||r.slag===sl)&&(!q||r.naam.toLowerCase().includes(q)))
-    .sort((a,b)=>a.categorie.localeCompare(b.categorie)||a.baan.localeCompare(b.baan)||SLAGEN.indexOf(a.slag)-SLAGEN.indexOf(b.slag)||a.afstand-b.afstand);
+    .sort((a,b)=>a.categorie.localeCompare(b.categorie,"nl",{numeric:true})||a.baan.localeCompare(b.baan)||SLAGEN.indexOf(a.slag)-SLAGEN.indexOf(b.slag)||a.afstand-b.afstand);
   if(!rows.length){$("lijst").innerHTML='<div class="msg">Geen records gevonden. Pas de filters aan.</div>';return}
   let html="",kop="";
   rows.forEach(r=>{
@@ -42,8 +42,17 @@ function render(){
   $("lijst").innerHTML=html+"</div></div>";
 }
 
+// Haalt alle records op, ook boven de 1000
+async function haalRecords(){
+  const uit=[];
+  for(let i=0;;i+=1000){
+    const {data:d,error}=await sb.from("records").select("*").order("id").range(i,i+999);
+    if(error)return {data:null,error};
+    uit.push(...d);if(d.length<1000)return {data:uit,error:null};
+  }
+}
 async function laad(){
-  const {data:d,error}=await sb.from("records").select("*");
+  const {data:d,error}=await haalRecords();
   if(error){$("lijst").innerHTML='<div class="msg">Kon records niet laden: '+esc(error.message)+'</div>';return}
   data=d;
   const sl=$("fSlag");sl.length=1;

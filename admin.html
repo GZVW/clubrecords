@@ -16,6 +16,12 @@
 #ledenLijst button:first-child{border-top:0}
 #ledenLijst button:hover,#ledenLijst button:focus-visible{background:rgba(16,163,196,.14);outline-offset:-3px}
 #naamHulp{color:var(--muted);font-size:.85rem;margin:5px 2px 0}
+.uitleg{color:var(--muted);font-size:.92rem;margin:6px 0 10px}#inMsg{margin-top:10px;font-weight:600;font-size:.92rem}#inMsg:empty{display:none}#inMsg.ok{color:#1b6e3f}#inMsg.fout{color:#c0392b}
+#inUit h3{font-size:1rem;margin:20px 0 4px}#inUit .ir{border-top:1px solid var(--line);padding:11px 0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+#inUit .ir input[type=checkbox]{width:22px;height:22px;padding:0;margin:0}#inUit .ir label{margin:0;color:var(--text);font-size:1rem}#inUit .ir small{display:block;color:var(--muted);font-size:.84rem}
+#inUit .ir input[type=text]{grid-column:2/-1;padding:9px 11px;font-size:.95rem}#inUit .ir b{font-variant-numeric:tabular-nums;text-align:right}#inUit .ir b s{display:block;font-weight:500;font-size:.84rem;color:var(--muted)}
+#inUit .mist{color:#a35c00}@media (prefers-color-scheme:dark){#inUit .mist{color:#ffc266}#inMsg.ok{color:#7fdba6}#inMsg.fout{color:#ff9a8f}}
+.inl{max-height:420px;overflow-y:auto;margin-top:8px}
 #vraag{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--text);padding:20px;width:min(440px,calc(100vw - 32px));box-shadow:0 20px 60px rgba(0,0,0,.35)}
 #vraag::backdrop{background:rgba(5,15,28,.6)}
 #vraag h2{margin:0 0 4px;font-size:1.15rem}
@@ -69,6 +75,11 @@
       <div id="formMsg"></div>
     </div>
 
+    <div class="box" id="inVak"><strong>Records uit SwimRankings</strong>
+      <p class="uitleg">Kies de ranglijsten van de club per leeftijd. Je mag ze allemaal tegelijk kiezen. Je ziet eerst wat er verandert.</p>
+      <button type="button" class="sec" id="inKnop">Lijsten kiezen</button><input id="inBestand" type="file" accept=".xlsx" multiple hidden>
+      <div id="inMsg" role="status"></div><div id="inUit"></div></div>
+
     <input id="zoek" type="search" placeholder="Zoek in records..." style="margin-bottom:10px">
     <div id="dubbel" class="let" hidden></div>
     <div id="lijst"></div>
@@ -77,7 +88,8 @@
 <dialog id="vraag" aria-labelledby="vraagTitel"></dialog>
 <script src="/supabase.js"></script>
 <script src="config.js"></script>
-<script src="beheer.js?v=2"></script>
+<script src="beheer.js?v=3"></script>
+<script src="inlezen.js?v=1"></script>
 <script src="/menu.js?v=10"></script>
 </body>
 </html>

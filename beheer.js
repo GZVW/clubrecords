@@ -51,9 +51,18 @@ $("ledenLijst").addEventListener("click",e=>{
 });
 $("naamVak").addEventListener("focusout",e=>{if(!$("naamVak").contains(e.relatedTarget))$("ledenLijst").hidden=true});
 
+// Haalt alle records op, ook boven de 1000
+async function haalRecords(){
+  const uit=[];
+  for(let i=0;;i+=1000){
+    const {data:d,error}=await sb.from("records").select("*").order("id").range(i,i+999);
+    if(error)return {data:null,error};
+    uit.push(...d);if(d.length<1000)return {data:uit,error:null};
+  }
+}
 async function laad(){
   if(!leden.length)laadLeden();
-  const {data:d,error}=await sb.from("records").select("*");
+  const {data:d,error}=await haalRecords();
   if(error){$("lijst").innerHTML='<div class="msg">Fout bij laden: '+esc(error.message)+'</div>';return}
   data=d;
   $("catLijst").innerHTML=[...new Set(d.map(r=>r.categorie))].map(c=>`<option value="${esc(c)}">`).join("");
