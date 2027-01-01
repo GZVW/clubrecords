@@ -7,7 +7,11 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 
 async function zetBeheerLink(ingelogd){
   let admin=false;
-  if(ingelogd){const {data:ok,error}=await sb.rpc("is_admin");admin=!error&&ok===true}
+  if(ingelogd){
+    const {data:r,error:e}=await sb.rpc("hm_mijn_rechten");
+    if(!e)admin=r.hoofd||r.rechten.includes("records");
+    else{const {data:ok,error}=await sb.rpc("is_admin");admin=!error&&ok===true}
+  }
   $("beheerLink").style.display=admin?"inline-block":"none";
 }
 function toon(ingelogd){

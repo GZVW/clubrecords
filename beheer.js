@@ -4,11 +4,15 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let data=[],leden=[],bewerkId=null,alleenDubbel=false;
 
-async function isAdmin(){const {data:ok,error}=await sb.rpc("is_admin");return !error&&ok===true}
+// Mag dit account records beheren? Zolang functies.sql niet is uitgevoerd, geldt de oude controle.
+async function isAdmin(){
+  const {data:r,error:e}=await sb.rpc("hm_mijn_rechten");if(!e)return r.hoofd||r.rechten.includes("records");
+  const {data:ok,error}=await sb.rpc("is_admin");return !error&&ok===true;
+}
 async function toonBeheer(aan){
   if(aan&&!(await isAdmin())){
     $("loginBox").style.display="block";$("beheer").style.display="none";
-    $("loginMsg").textContent="Dit account is geen beheerder. Log in met het beheerdersaccount.";
+    $("loginMsg").textContent="Dit account heeft geen toegang tot dit scherm.";
     return false;
   }
   $("loginBox").style.display=aan?"none":"block";$("beheer").style.display=aan?"block":"none";
@@ -26,7 +30,8 @@ $("loginKnop").onclick=async()=>{
 const plat=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 const estafette=()=>$("slag").value.includes("estafette");
 async function laadLeden(){
-  const {data:d,error}=await sb.from("wk_personen").select("*").order("naam");
+  let {data:d,error}=await sb.rpc("hm_ledenlijst");
+  if(error?.code==="PGRST202")({data:d,error}=await sb.from("wk_personen").select("*").order("naam"));
   leden=error?[]:[...new Set(d.filter(p=>!p.verborgen).map(p=>p.naam.trim()))].sort((a,b)=>a.localeCompare(b,"nl"));
 }
 function toonLeden(){
