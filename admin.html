@@ -33,10 +33,16 @@
 #vraag .knop{display:grid;gap:8px;margin-top:16px}
 #dubbel{margin:0 0 10px}#dubbel button{margin-top:8px}#dubbel[hidden]{display:none}
 .dub{display:inline-block;background:#e9a800;color:#241a00;border-radius:99px;font-size:.72rem;font-weight:700;padding:2px 9px;margin-top:4px}
+#recVak{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--text);padding:20px;width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+#recVak::backdrop{background:rgba(5,15,28,.6)}#recVak h2{margin:0 0 4px;font-size:1.2rem;outline:none}#recVak label{display:block;font-size:.85rem;color:var(--muted);margin:10px 0 4px}#verwijder{margin-top:18px}#verwijder[hidden]{display:none}
+.boven{margin:12px 0}#klaarMsg{color:#1b6e3f;font-weight:600;margin:10px 4px 0}#klaarMsg:empty{display:none}#aantal{color:var(--muted);font-size:.9rem;margin:12px 4px 0}#aantal:empty{display:none}
+#inVak summary{cursor:pointer;font-weight:600}#inVak[open] summary{margin-bottom:6px}
+.rij{width:100%;border:0;border-top:1px solid var(--line);border-radius:0;background:none;color:var(--text);text-align:left;font-weight:400}.rij .mid,.rij .slag,.rij .wie{display:block}.rij .mid{min-width:0;overflow-wrap:anywhere}.rij .wie{display:flex}.rij:hover{background:rgba(16,163,196,.1)}.rij:focus-visible{outline-offset:-3px}.rij.net{background:rgba(46,139,87,.2)}
+@media (prefers-color-scheme:dark){#klaarMsg{color:#7fdba6}}
 </style>
 </head>
 <body>
-<header><h1>Beheer</h1><a href="index.html">← Terug naar records</a></header>
+<header><h1>Records</h1><a href="index.html">← Terug naar records</a></header>
 <main>
   <div id="loginBox" class="box">
     <label>E-mail</label><input id="email" type="email" autocomplete="username">
@@ -46,16 +52,49 @@
   </div>
 
   <div id="beheer" style="display:none">
-    <div class="box">
-      <strong id="formTitel">Nieuw record</strong>
-      <label>Categorie</label>
+    <nav class="bar" aria-label="Filters">
+      <div class="menu-row">
+        <div class="field">
+          <span class="lbl">Geslacht</span>
+          <div class="seg" id="segSex">
+            <button type="button" data-sex="" class="on">Iedereen</button><button type="button" data-sex="v">Meisjes / Dames</button><button type="button" data-sex="m">Jongens / Heren</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="lbl">Baan</span>
+          <div class="seg" id="segBaan">
+            <button type="button" data-baan="" class="on">Alle</button><button type="button" data-baan="25m">25m</button><button type="button" data-baan="50m">50m</button>
+          </div>
+        </div>
+      </div>
+      <div class="field">
+        <span class="lbl">Categorie</span>
+        <div class="chips" id="chipCat"></div>
+      </div>
+      <div class="two">
+        <input id="zoek" type="search" placeholder="Zoek op naam, afstand..." aria-label="Zoeken">
+        <select id="fSlag" aria-label="Slag"><option value="">Alle slagen</option></select>
+      </div>
+      <button type="button" id="reset" class="sec reset" style="display:none">✕ Filters wissen</button>
+    </nav>
+    <div class="boven"><button type="button" id="nieuw">+ Nieuw record</button><div id="klaarMsg" role="status"></div></div>
+    <details class="box" id="inVak"><summary>Records uit SwimRankings inlezen</summary>
+      <p class="uitleg">Kies de ranglijsten van de club per leeftijd. Je mag ze allemaal tegelijk kiezen. Je ziet eerst wat er verandert.</p>
+      <button type="button" class="sec" id="inKnop">Lijsten kiezen</button><input id="inBestand" type="file" accept=".xlsx" multiple hidden>
+      <div id="inMsg" role="status"></div><div id="inUit"></div></details>
+    <div id="dubbel" class="let" hidden></div>
+    <p id="aantal"></p>
+    <div id="lijst"></div>
+    <dialog id="recVak" aria-labelledby="formTitel">
+      <h2 id="formTitel" tabindex="-1">Nieuw record</h2>
+      <label for="categorie">Categorie</label>
       <input id="categorie" list="catLijst" placeholder="bijv. Heren Senioren">
       <datalist id="catLijst"></datalist>
       <div class="row2">
-        <div><label>Baan</label><select id="baan"><option>25m</option><option>50m</option></select></div>
-        <div><label>Afstand (m)</label><input id="afstand" type="number" inputmode="numeric" placeholder="100"></div>
+        <div><label for="baan">Baan</label><select id="baan"><option>25m</option><option>50m</option></select></div>
+        <div><label for="afstand">Afstand (m)</label><input id="afstand" type="number" inputmode="numeric" placeholder="100"></div>
       </div>
-      <label>Slag</label>
+      <label for="slag">Slag</label>
       <select id="slag">
         <option>Vrije slag</option><option>Rugslag</option><option>Schoolslag</option>
         <option>Vlinderslag</option><option>Wisselslag</option>
@@ -64,31 +103,23 @@
       <div id="naamVak"><label for="naam">Naam</label><input id="naam" autocomplete="off" placeholder="Kies een lid of typ zelf een naam">
       <div id="ledenLijst" hidden></div><div id="naamHulp" hidden>Estafette: kies de zwemmers na elkaar.</div></div>
       <div class="row2">
-        <div><label>Tijd (m:ss.hh)</label><input id="tijd" placeholder="1:02.35"></div>
-        <div><label>Datum</label><input id="datum" type="date"></div>
+        <div><label for="tijd">Tijd (m:ss.hh)</label><input id="tijd" placeholder="1:02.35"></div>
+        <div><label for="datum">Datum</label><input id="datum" type="date"></div>
       </div>
-      <label>Plaats</label><input id="plaats">
+      <label for="plaats">Plaats</label><input id="plaats">
       <div class="actions">
         <button id="opslaan">Opslaan</button>
-        <button id="annuleer" class="sec" style="display:none">Annuleren</button>
+        <button type="button" id="annuleer" class="sec">Annuleren</button>
       </div>
       <div id="formMsg"></div>
-    </div>
-
-    <div class="box" id="inVak"><strong>Records uit SwimRankings</strong>
-      <p class="uitleg">Kies de ranglijsten van de club per leeftijd. Je mag ze allemaal tegelijk kiezen. Je ziet eerst wat er verandert.</p>
-      <button type="button" class="sec" id="inKnop">Lijsten kiezen</button><input id="inBestand" type="file" accept=".xlsx" multiple hidden>
-      <div id="inMsg" role="status"></div><div id="inUit"></div></div>
-
-    <input id="zoek" type="search" placeholder="Zoek in records..." style="margin-bottom:10px">
-    <div id="dubbel" class="let" hidden></div>
-    <div id="lijst"></div>
+      <button type="button" id="verwijder" class="del" hidden>Record verwijderen</button>
+    </dialog>
   </div>
 </main>
 <dialog id="vraag" aria-labelledby="vraagTitel"></dialog>
 <script src="/supabase.js"></script>
 <script src="config.js"></script>
-<script src="beheer.js?v=4"></script>
+<script src="beheer.js?v=5"></script>
 <script src="inlezen.js?v=1"></script>
 <script src="/menu.js?v=10"></script>
 </body>

@@ -71,7 +71,8 @@ async function laad(){
   if(error){$("lijst").innerHTML='<div class="msg">Fout bij laden: '+esc(error.message)+'</div>';return}
   data=d;
   $("catLijst").innerHTML=[...new Set(d.map(r=>r.categorie))].map(c=>`<option value="${esc(c)}">`).join("");
-  render();
+  const sl=$("fSlag"),was=sl.value;sl.length=1;SLAGEN.filter(s=>d.some(r=>r.slag===s)).forEach(s=>sl.add(new Option(s,s)));sl.value=was;if(sl.selectedIndex<0)sl.value="";
+  chips();render();
 }
 
 // Zelfde record: zelfde categorie, baan, slag en afstand. Hoofdletters en extra spaties tellen niet mee.
@@ -89,42 +90,74 @@ function render(){
   const dub=zoekDubbel();if(!dub.size)alleenDubbel=false;
   $("dubbel").hidden=!dub.size;
   $("dubbel").innerHTML=dub.size?`Van sommige records staan er meer in de lijst (${dub.size} regels). Bekijk ze en verwijder de oude.<button type="button" class="sec">${alleenDubbel?"Toon alle records":"Toon alleen de dubbele"}</button>`:"";
-  const q=$("zoek").value.toLowerCase().trim();
-  const rows=data.filter(r=>!alleenDubbel||dub.has(r.id)).filter(r=>!q||(r.categorie+" "+r.naam+" "+r.slag+" "+r.afstand+" "+r.baan).toLowerCase().includes(q))
-    .sort((a,b)=>a.categorie.localeCompare(b.categorie)||a.baan.localeCompare(b.baan)||SLAGEN.indexOf(a.slag)-SLAGEN.indexOf(b.slag)||a.afstand-b.afstand);
-  $("lijst").innerHTML=rows.map(r=>`<div class="rec"><div style="flex:1">
-    <div class="what">${esc(r.categorie)} · ${esc(r.baan)} · ${esc(r.afstand)}m ${esc(r.slag)}</div>
-    <div class="who">${esc(r.naam)} · ${esc(r.tijd)}${r.datum?" · "+esc(r.datum):""}${r.plaats?" · "+esc(r.plaats):""}</div>${dub.has(r.id)?'<span class="dub">Dubbel</span>':""}
-    <div class="small"><button class="sec" data-edit="${r.id}">Bewerken</button><button class="del" data-del="${r.id}">Verwijderen</button></div>
-    </div></div>`).join("")||'<div class="msg">Geen records.</div>';
+  const q=$("zoek").value.toLowerCase().trim().split(/\s+/).filter(Boolean),sl=$("fSlag").value,filter=!!(F.cat||F.baan||F.sex||sl||q.length);
+  $("reset").style.display=filter?"block":"none";
+  const rows=data.filter(r=>!alleenDubbel||dub.has(r.id))
+    .filter(r=>(!F.sex||sexOf(r.categorie)===F.sex)&&(!F.cat||r.categorie===F.cat)&&(!F.baan||r.baan===F.baan)&&(!sl||r.slag===sl))
+    .filter(r=>{const z=`${r.categorie} ${r.naam} ${r.slag} ${r.afstand}m ${r.baan}`.toLowerCase();return q.every(w=>z.includes(w))})
+    .sort((a,b)=>a.categorie.localeCompare(b.categorie,"nl",{numeric:true})||a.baan.localeCompare(b.baan)||SLAGEN.indexOf(a.slag)-SLAGEN.indexOf(b.slag)||a.afstand-b.afstand);
+  $("aantal").textContent=rows.length?`${rows.length} ${rows.length===1?"record":"records"}. Tik op een record om het te wijzigen of te verwijderen.`:"";
+  const g=new Map();rows.forEach(r=>{const k=r.categorie+"|"+r.baan;g.has(k)?g.get(k).push(r):g.set(k,[r])});
+  $("lijst").innerHTML=[...g.values()].map(l=>`<div class="blok"><h2>${esc(l[0].categorie)}<span class="baan">${esc(l[0].baan)}</span></h2><div class="list">${l.map(r=>`<button type="button" class="row rij" data-edit="${r.id}"><span class="dist">${esc(r.afstand)}<small>m</small></span>
+    <span class="mid"><span class="slag">${esc(r.slag)}</span><span class="wie"><span>${esc(r.naam)}</span>${r.datum?`<span>${esc(r.datum.split("-").reverse().join("-"))}</span>`:""}${r.plaats?`<span>${esc(r.plaats)}</span>`:""}</span>${dub.has(r.id)?'<span class="dub">Dubbel</span>':""}</span>
+    <span class="tijd">${esc(r.tijd)}</span></button>`).join("")}</div></div>`).join("")||`<div class="msg">${data.length?"Geen records gevonden. Pas de filters aan.":"Nog geen records."}</div>`;
 }
-$("zoek").addEventListener("input",render);
+/* ---- Filters, net als op de kijkpagina ---- */
+const F={cat:"",baan:"",sex:""};
+function sexOf(c){c=c.toLowerCase();return /\b(dames|vrouwen|meisjes|girls|women)\b/.test(c)?"v":/\b(heren|mannen|jongens|boys|men)\b/.test(c)?"m":""}
+function chips(){
+  const cats=[...new Set(data.map(r=>r.categorie))].filter(c=>!F.sex||sexOf(c)===F.sex).sort((a,b)=>a.localeCompare(b,"nl",{numeric:true}));
+  if(F.cat&&!cats.includes(F.cat))F.cat="";
+  const x=$("chipCat").scrollLeft;
+  $("chipCat").innerHTML=["",...cats].map(c=>`<button type="button" data-cat="${esc(c)}" class="${F.cat===c?"on":""}">${c?esc(c):"Alle categorieën"}</button>`).join("");$("chipCat").scrollLeft=x;
+}
+const zetAan=(vak,sleutel)=>$(vak).querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset[sleutel]===F[sleutel]));
+$("zoek").addEventListener("input",render);$("fSlag").addEventListener("input",render);
+$("segBaan").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;F.baan=b.dataset.baan;zetAan("segBaan","baan");render()});
+$("segSex").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;F.sex=b.dataset.sex;zetAan("segSex","sex");chips();render()});
+$("chipCat").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;F.cat=b.dataset.cat;chips();render()});
+$("reset").onclick=()=>{F.cat=F.baan=F.sex="";$("zoek").value=$("fSlag").value="";zetAan("segBaan","baan");zetAan("segSex","sex");chips();render()};
 $("dubbel").addEventListener("click",e=>{if(e.target.tagName==="BUTTON"){alleenDubbel=!alleenDubbel;render()}});
 
-$("lijst").addEventListener("click",async e=>{
-  const ed=e.target.dataset.edit,dl=e.target.dataset.del;
-  if(ed){
-    const r=data.find(x=>String(x.id)===ed);
+/* ---- Venster om een record toe te voegen, te wijzigen of te verwijderen ---- */
+function openRecord(r){
+  resetForm();$("formMsg").textContent="";$("klaarMsg").textContent="";
+  if(r){
     bewerkId=r.id;
     $("categorie").value=r.categorie;$("baan").value=r.baan;$("afstand").value=r.afstand;
     $("slag").value=r.slag;$("naam").value=r.naam;$("tijd").value=r.tijd;
     $("datum").value=r.datum||"";$("plaats").value=r.plaats||"";
-    $("formTitel").textContent="Record bewerken";$("annuleer").style.display="block";
-    window.scrollTo({top:0,behavior:"smooth"});
+    $("formTitel").textContent="Record wijzigen";$("verwijder").hidden=false;
+  }else{ // neemt over waar je op filtert
+    if(F.cat)$("categorie").value=F.cat;if(F.baan)$("baan").value=F.baan;if($("fSlag").value)$("slag").value=$("fSlag").value;
   }
-  if(dl){
-    if(!confirm("Dit record definitief verwijderen?"))return;
-    const {error}=await sb.from("records").delete().eq("id",dl);
-    if(error)alert("Verwijderen mislukt: "+error.message);else laad();
-  }
-});
+  $("naamHulp").hidden=!estafette();
+  $("recVak").showModal();$("recVak").scrollTop=0;
+  (r?$("formTitel"):$("categorie").value?$("afstand"):$("categorie")).focus();
+}
+function toonOpgeslagen(id,tekst){
+  $("klaarMsg").textContent=tekst;setTimeout(()=>{$("klaarMsg").textContent=""},4000);
+  const r=id&&$("lijst").querySelector(`[data-edit="${id}"]`);if(!r)return;
+  r.classList.add("net");r.scrollIntoView({block:"nearest"});r.focus({preventScroll:true});setTimeout(()=>r.classList.remove("net"),2500);
+}
+$("nieuw").onclick=()=>openRecord(null);
+$("lijst").addEventListener("click",e=>{const k=e.target.closest("[data-edit]"),r=k&&data.find(x=>String(x.id)===k.dataset.edit);if(r)openRecord(r)});
+$("verwijder").onclick=async()=>{
+  const r=data.find(x=>x.id===bewerkId);if(!r||!confirm(`Het record van ${r.naam} (${r.afstand}m ${r.slag.toLowerCase()}, ${r.tijd}) definitief verwijderen?`))return;
+  $("verwijder").disabled=true;
+  const {data:weg,error}=await sb.from("records").delete().eq("id",r.id).select("id");
+  $("verwijder").disabled=false;
+  if(error){$("formMsg").className="err";$("formMsg").textContent="Verwijderen mislukt: "+error.message;return}
+  $("recVak").close();await laad();toonOpgeslagen(null,weg?.length?"Het record is verwijderd.":"Dit record was al verwijderd.");
+};
 
 function resetForm(){
   bewerkId=null;
   ["categorie","afstand","naam","tijd","datum","plaats"].forEach(i=>$(i).value="");
-  $("formTitel").textContent="Nieuw record";$("annuleer").style.display="none";
+  $("formTitel").textContent="Nieuw record";$("verwijder").hidden=true;$("ledenLijst").hidden=true;
 }
-$("annuleer").onclick=resetForm;
+$("annuleer").onclick=()=>$("recVak").close();
+$("recVak").addEventListener("close",resetForm);
 
 // Vraagt wat er moet gebeuren als het record al bestaat: "vervang", "apart" of null
 function vraagVervangen(rec,oud){
@@ -152,7 +185,7 @@ $("opslaan").onclick=async()=>{
   const msg=$("formMsg");msg.className="err";
   if(!rec.categorie||!rec.naam||!rec.afstand){msg.textContent="Vul categorie, afstand en naam in.";return}
   if(!/^\d{1,2}:\d{2}\.\d{2}$/.test(rec.tijd)){msg.textContent="Tijd moet er zo uitzien: 1:02.35";return}
-  msg.textContent="";$("opslaan").disabled=true;
+  msg.textContent="";$("opslaan").disabled=true;let nieuwId=null;
   try{
     // Schrijf de categorie zoals die al in de lijst staat
     const bekend=data.find(r=>r.id!==bewerkId&&gelijk(r.categorie)===gelijk(rec.categorie));if(bekend)rec.categorie=bekend.categorie;
@@ -168,11 +201,12 @@ $("opslaan").onclick=async()=>{
     }
     const {data:r,error}=await (id?sb.from("records").update(rec).eq("id",id):sb.from("records").insert(rec)).select("id");
     if(error||!r.length){msg.textContent="Opslaan mislukt: "+(error?error.message:"het record bestaat niet meer. Laad de pagina opnieuw.");return}
+    nieuwId=r[0].id;
     if(weg.length){const {error:e2}=await sb.from("records").delete().in("id",weg);if(e2){msg.textContent="Het nieuwe record is opgeslagen, maar het oude kon niet worden verwijderd: "+e2.message;laad();return}}
   }finally{$("opslaan").disabled=false}
-  msg.className="ok";msg.textContent="Opgeslagen!";
-  resetForm();laad();
-  setTimeout(()=>msg.textContent="",2500);
+  // Valt het record buiten de filters, dan die filters loslaten zodat je ziet dat het er staat
+  if((F.cat&&F.cat!==rec.categorie)||(F.baan&&F.baan!==rec.baan)||(F.sex&&sexOf(rec.categorie)!==F.sex)||($("fSlag").value&&$("fSlag").value!==rec.slag))$("reset").onclick();
+  $("recVak").close();await laad();toonOpgeslagen(nieuwId,"Opgeslagen.");
 };
 
 sb.auth.getSession().then(async({data})=>{if(data.session){if(await toonBeheer(true))laad()}});
